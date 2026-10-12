@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <h1 class="page-title h3 mb-1">Smart Irrigation Scheduling</h1>
+    <p class="page-subtitle text-muted mb-0">
+        ET-based 7-day irrigation plan tuned to crop stage, soil water holding, rainfall, and system efficiency.
+    </p>
+</div>
+
+{% if errors %}
+<div class="alert alert-danger border-0 shadow-sm" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>Please fix the following:</strong>
+    <ul class="mb-0 mt-2">
+        {% for err in errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-3 g-lg-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pt-3 pb-0">
+                <h2 class="h6 mb-0 text-success">Field &amp; system inputs</h2>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('smart_irrigation') }}" novalidate>
+                    <div class="mb-3">
+                        <label for="crop" class="form-label">Crop</label>
+                        <select class="form-select" id="crop" name="crop" required>
+                            {% for value, label in form_choices.crops %}
+                            <option value="{{ value }}" {% if form.crop == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="growth_stage" class="form-label">Growth stage</label>
+                        <select class="form-select" id="growth_stage" name="growth_stage" required>
+                            {% for value, label in form_choices.stages %}
+                            <option value="{{ value }}" {% if form.growth_stage == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="soil" class="form-label">Soil type</label>
+                        <select class="form-select" id="soil" name="soil" required>
+                            {% for value, label in form_choices.soils %}
+                            <option value="{{ value }}" {% if form.soil == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="system" class="form-label">Irrigation system</label>
+                        <select class="form-select" id="system" name="system" required>
+                            {% for value, label in form_choices.systems %}
+                            <option value="{{ value }}" {% if form.system == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-3">
+                            <label for="field_ha" class="form-label">Field area (ha)</label>
+                            <input type="number" step="0.1" min="0.1" class="form-control" id="field_ha"
+                                   name="field_ha" value="{{ form.field_ha }}" required>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label for="max_event_mm" class="form-label">Max net depth / event (mm)</label>
+                            <input type="number" step="1" min="5" max="80" class="form-control" id="max_event_mm"
+                                   name="max_event_mm" value="{{ form.max_event_mm }}" required>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-3">
+                            <label for="temp_c" class="form-label">Avg. daily temp (°C)</label>
+                            <input type="number" step="0.5" min="5" max="45" class="form-control" id="temp_c"
+                                   name="temp_c" value="{{ form.temp_c }}" required>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label for="humidity_pct" class="form-label">Relative humidity (%)</label>
+                            <input type="number" step="1" min="20" max="100" class="form-control" id="humidity_pct"
+                                   name="humidity_pct" value="{{ form.humidity_pct }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="soil_moisture_pct" class="form-label">Current soil moisture (% of capacity)</label>
+                        <input type="range" class="form-range" id="soil_moisture_pct" name="soil_moisture_pct"
+                               min="20" max="100" step="1" value="{{ form.soil_moisture_pct }}"
+                               oninput="document.getElementById('moistureVal').textContent = this.value + '%'">
+                        <div class="form-text">Estimated: <strong id="moistureVal">{{ form.soil_moisture_pct }}%</strong></div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-3">
+                            <label for="rain_last_7d_mm" class="form-label">Rain last 7 days (mm)</label>
+                            <input type="number" step="1" min="0" max="500" class="form-control" id="rain_last_7d_mm"
+                                   name="rain_last_7d_mm" value="{{ form.rain_last_7d_mm }}" required>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label for="rain_forecast_7d_mm" class="form-label">Rain forecast 7 days (mm)</label>
+                            <input type="number" step="1" min="0" max="500" class="form-control" id="rain_forecast_7d_mm"
+                                   name="rain_forecast_7d_mm" value="{{ form.rain_forecast_7d_mm }}" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-calendar-check me-1"></i> Build 7-day schedule
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if not submitted %}
+        <div class="card border-0 shadow-sm intro-card h-100">
+            <div class="card-body d-flex flex-column justify-content-center py-5 px-4 text-center">
+                <div class="placeholder-icon mb-3"><i class="bi bi-droplet-half"></i></div>
+                <h2 class="h5 text-success">ET-driven scheduling</h2>
+                <p class="text-muted mx-auto intro-text mb-0">
+                    OptiCrop estimates reference ET (ET₀), applies crop coefficients (K<sub>c</sub>) for your growth stage,
+                    balances effective rainfall, and recommends when and how much to irrigate— including gross water
+                    accounting for your system efficiency.
+                </p>
+            </div>
+        </div>
+        {% else %}
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+                <div class="card stat-card border-0 shadow-sm h-100">
+                    <div class="card-body py-3">
+                        <p class="stat-label text-muted small mb-1">ET₀ / ET<sub>c</sub></p>
+                        <p class="stat-value h5 mb-0">{{ plan.et0_mm }} / {{ plan.etc_mm_day }} mm</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card stat-card border-0 shadow-sm h-100">
+                    <div class="card-body py-3">
+                        <p class="stat-label text-muted small mb-1">K<sub>c</sub> ({{ plan.growth_stage }})</p>
+                        <p class="stat-value h5 mb-0">{{ plan.kc }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card stat-card border-0 shadow-sm h-100">
+                    <div class="card-body py-3">
+                        <p class="stat-label text-muted small mb-1">Net irrigation (7d)</p>
+                        <p class="stat-value h5 mb-0">{{ plan.summary.total_net_mm }} mm</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card stat-card border-0 shadow-sm h-100">
+                    <div class="card-body py-3">
+                        <p class="stat-label text-muted small mb-1">Gross water (7d)</p>
+                        <p class="stat-value h5 mb-0">{{ plan.summary.volume_m3 }} m³</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rec-card mb-3">
+            <div class="card-body">
+                <h2 class="h6 text-success mb-2">{{ plan.crop_name }} — plan summary</h2>
+                <p class="small text-muted mb-2">
+                    Root-zone available water: <strong>{{ plan.awc_mm }} mm</strong> ·
+                    Refill trigger: <strong>{{ plan.trigger_mm }} mm</strong> ·
+                    Weekly crop ET demand ≈ <strong>{{ plan.weekly_etc_mm }} mm</strong> ·
+                    System efficiency: <strong>{{ plan.summary.efficiency_pct }}%</strong>
+                </p>
+                <ul class="list-unstyled mb-0 small">
+                    {% for tip in plan.tips %}
+                    <li class="mb-1"><i class="bi bi-lightbulb me-1 text-success"></i>{{ tip }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-3 pb-0">
+                <h2 class="h6 mb-0 text-success">7-day irrigation schedule</h2>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle schedule-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Day</th>
+                                <th>ET<sub>c</sub></th>
+                                <th>Rain</th>
+                                <th>Soil %</th>
+                                <th>Action</th>
+                                <th>Window</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in plan.schedule %}
+                            <tr class="priority-{{ row.priority }}">
+                                <td class="fw-semibold">{{ row.day }}</td>
+                                <td>{{ row.etc_mm }} mm</td>
+                                <td>{{ row.rain_mm }} mm</td>
+                                <td>{{ row.soil_moisture_pct }}%</td>
+                                <td>
+                                    {{ row.action }}
+                                    {% if row.gross_irrigation_mm %}
+                                    <span class="d-block small text-muted">Gross: {{ row.gross_irrigation_mm }} mm</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">{{ row.window }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-0 small text-muted">
+                {{ plan.summary.irrigate_events }} irrigation event(s) recommended this week.
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

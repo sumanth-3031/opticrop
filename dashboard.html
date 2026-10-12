@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <h1 class="page-title h3 mb-1">Dashboard</h1>
+    <p class="page-subtitle text-muted mb-0">
+        Overview of your farm operations and optimization opportunities.
+    </p>
+</div>
+
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label text-muted small mb-1">Active Fields</p>
+                        <p class="stat-value h4 mb-0">12</p>
+                    </div>
+                    <span class="stat-icon"><i class="bi bi-grid-3x3-gap"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label text-muted small mb-1">Soil Health Index</p>
+                        <p class="stat-value h4 mb-0">78<span class="fs-6 text-muted">/100</span></p>
+                    </div>
+                    <span class="stat-icon"><i class="bi bi-moisture"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label text-muted small mb-1">7-Day Rain Forecast</p>
+                        <p class="stat-value h4 mb-0">24<span class="fs-6 text-muted"> mm</span></p>
+                    </div>
+                    <span class="stat-icon"><i class="bi bi-cloud-rain"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <p class="stat-label text-muted small mb-1">Irrigation Savings</p>
+                        <p class="stat-value h4 mb-0">18<span class="fs-6 text-muted">%</span></p>
+                    </div>
+                    <span class="stat-icon"><i class="bi bi-droplet"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 g-lg-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pt-3 pb-0">
+                <h2 class="h6 mb-0 text-success">Production Snapshot</h2>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    OptiCrop analyzes soil, weather, and crop performance to recommend actions that improve yield and resource efficiency.
+                </p>
+                <ul class="list-unstyled mb-0 quick-insights">
+                    <li class="d-flex gap-2 mb-2">
+                        <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                        <span>North parcel: maize suitability is high for the upcoming season.</span>
+                    </li>
+                    <li class="d-flex gap-2 mb-2">
+                        <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                        <span>Irrigation window suggested for Thursday morning (lower evapotranspiration).</span>
+                    </li>
+                    <li class="d-flex gap-2">
+                        <i class="bi bi-check-circle-fill text-success mt-1"></i>
+                        <span>No severe weather alerts for the next 48 hours.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pt-3 pb-0">
+                <h2 class="h6 mb-0 text-success">Quick Actions</h2>
+            </div>
+            <div class="card-body d-grid gap-2">
+                <a href="{{ url_for('crop_recommendation') }}" class="btn btn-outline-success text-start">
+                    <i class="bi bi-flower1 me-2"></i>Get crop recommendation
+                </a>
+                <a href="{{ url_for('weather_monitoring') }}" class="btn btn-outline-success text-start">
+                    <i class="bi bi-cloud-sun me-2"></i>View weather
+                </a>
+                <a href="{{ url_for('smart_irrigation') }}" class="btn btn-success text-start">
+                    <i class="bi bi-droplet-half me-2"></i>Plan irrigation
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
